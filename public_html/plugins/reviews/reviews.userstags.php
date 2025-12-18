@@ -10,29 +10,50 @@
  * @package reviews
  * @version 3.0.0
  * @author CMSWorks Team
- * @copyright Copyright (c) 2025
+ * @copyright Copyright (c) Dec 18Th, 2025
  * @license BSD
  */
 defined('COT_CODE') or die('Wrong URL.');
+
+
+// Подключение основного файла плагина reviews, который содержит функции для работы с отзывами, включая функции подсчёта и генерации звёзд рейтинга. Это гарантирует доступность необходимых функций в этом скрипте.
 require_once cot_incfile('reviews', 'plug');
-if (is_array($user_data)) {
-    $scores = cot_getreview_scores($user_data['user_id']);
-    require_once cot_incfile('reviews', 'plug'); // Подключаем cot_generate_stars
 
+// Проверка, что массив $user_data существует и что в нём присутствует ключ 'user_id', который идентифицирует пользователя. Это предотвращает ошибки обращения к несуществующему элементу массива.
+if (is_array($user_data) && isset($user_data['user_id'])) {
+
+    // Приведение идентификатора пользователя к целому числу для безопасности и предотвращения SQL-инъекций при использовании его в функциях, которые принимают ID.
+    $userid = (int)$user_data['user_id'];
+
+    // Вызов функции cot_getreview_scores с переданным user_id, которая собирает все оценки пользователя из таблицы отзывов, суммирует их и считает общее количество, а также отдельные показатели для звёзд.
+    $scores = cot_getreview_scores($userid);
+
+    // Вычисление среднего значения рейтинга. Если есть хотя бы один отзыв, среднее значение рассчитывается как сумма всех звёзд, делённая на количество отзывов, с округлением до одного знака после запятой.
     $avg_stars = $scores['total']['count'] > 0 ? round($scores['stars']['summ'] / $scores['total']['count'], 1) : 0;
-    
+
+    // Запись суммарного количества звёзд для пользователя в массив $temp_array, чтобы этот показатель можно было использовать в шаблонах или дальнейшей логике.
     $temp_array['REVIEWS_STARS_SUMM'] = $scores['stars']['summ'];
+
+    // Запись общего количества отзывов пользователя в массив $temp_array, что позволяет шаблонам корректно отображать количество оценок и контролировать вывод.
     $temp_array['REVIEWS_TOTAL_COUNT'] = $scores['total']['count'];
+
+    // Запись среднего рейтинга пользователя в массив $temp_array, чтобы можно было использовать в шаблонах для отображения числового значения рейтинга.
     $temp_array['REVIEWS_AVG_STARS'] = $avg_stars;
+
+    // Генерация HTML-кода звёзд рейтинга на основе среднего значения, округлённого вниз, и запись результата в массив $temp_array. Это обеспечивает визуальное отображение рейтинга в шаблонах.
     $temp_array['REVIEWS_AVG_STARS_HTML'] = cot_generate_stars(floor($avg_stars)); // Готовые звёзды
+
+} else {
+
+    // Если $user_data не является массивом или не содержит user_id, инициализация всех показателей рейтинга нулями, чтобы избежать ошибок при выводе и корректно показывать отсутствие отзывов.
+    $temp_array['REVIEWS_STARS_SUMM'] = 0;
+
+    // Инициализация количества отзывов нулём в массиве $temp_array для безопасного использования в шаблонах без ошибок undefined index.
+    $temp_array['REVIEWS_TOTAL_COUNT'] = 0;
+
+    // Установка среднего рейтинга равным нулю, чтобы шаблоны корректно отображали отсутствие оценок пользователя.
+    $temp_array['REVIEWS_AVG_STARS'] = 0;
+
+    // Генерация HTML-кода звёзд с нулевым значением для отображения отсутствия рейтинга на странице пользователя.
+    $temp_array['REVIEWS_AVG_STARS_HTML'] = cot_generate_stars(0);
 }
-
-/* defined('COT_CODE') or die('Wrong URL.');
-
-if(is_array($user_data)){
-	$scores = cot_getreview_scores($user_data['user_id']);
-
-	$temp_array['REVIEWS_NEGATIVE_SUMM'] = $scores['neg']['summ'];
-	$temp_array['REVIEWS_POZITIVE_SUMM'] = $scores['poz']['summ'];
-	$temp_array['REVIEWS_SUMM'] = $scores['poz']['summ'] + $scores['neg']['summ'];
-} */
